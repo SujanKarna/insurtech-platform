@@ -3,17 +3,27 @@ from pathlib import Path
 # ============================================================================
 # Configuration
 # ============================================================================
+#
+# Centralized paths and document configuration.
+# Keeping these values in settings.py avoids hard-coding paths throughout
+# the pipeline.
+#
 
 from config.settings import (
     GDV_AUB_RAW_PATH,
     GDV_AUB_URL,
-    GDV_AUB_CHUNKS_PATH
+    GDV_AUB_CHUNKS_PATH,
+    GDV_AUB_EMBEDDINGS_PATH,
 )
 
 
 # ============================================================================
 # Extraction
 # ============================================================================
+#
+# Responsible for obtaining the source document and converting the PDF into
+# our internal document representation.
+#
 
 from etl.extract.downloader import download_document
 from etl.extract.pdf_extractor import extract_document
@@ -22,39 +32,76 @@ from etl.extract.pdf_extractor import extract_document
 # ============================================================================
 # Transformation
 # ============================================================================
+#
+# Responsible for understanding the structure of the insurance document
+# and converting it into retrieval-friendly chunks.
+#
 
 from etl.transform.zone_detector import detect_zones
 from etl.transform.zone_extractor import extract_zone
 from etl.transform.structure_analyzer import analyze_structure
 from etl.transform.chunker import create_chunks
 
+
 # ============================================================================
 # Models
 # ============================================================================
+#
+# Domain models used by the document-processing pipeline.
+#
 
 from models.document_zone import DocumentZone
+
 
 # ============================================================================
 # Load
 # ============================================================================
+#
+# Persist generated chunks as JSONL.
+#
 
 from etl.load.chunk_writer import write_chunks_jsonl
 
+
 # ============================================================================
-# Embeddings Loading
+# Embeddings
 # ============================================================================
+#
+# BGE-M3 is used to transform each chunk into a dense vector representation.
+#
+# BGEEmbedder
+#     -> loads BAAI/bge-m3
+#     -> generates normalized 1024-dimensional vectors
+#
+# embed_chunks
+#     -> reads the chunk JSONL
+#     -> generates embeddings
+#     -> writes enriched embedding JSONL
+#
+
+from embedding.embedder import BGEEmbedder
+from embedding.embedding_writer import embed_chunks
+
+
+# ============================================================================
+# Vector Store
+# ============================================================================
+#
+# Loads generated embeddings and their metadata into Qdrant.
+#
 
 from vector_store.qdrant_loader import QdrantLoader
 
+
 # ============================================================================
-# Inspection utilities
+# Inspection Utilities
 # ============================================================================
 
 def get_block_preview(block) -> str:
     """
     Return a compact text preview of a raw PDF block.
 
-    This is only a development/inspection utility.
+    This function is only used for development and debugging.
     It does not modify the original block.
     """
 
@@ -79,7 +126,8 @@ def inspect_font_sizes(document) -> None:
     """
     Print font-size and font-style statistics.
 
-    Useful while developing the PDF structural analyzer.
+    This is useful when developing and debugging the PDF
+    structural analyzer.
     """
 
     font_stats = {}
@@ -134,10 +182,9 @@ def inspect_font_sizes(document) -> None:
 
 def inspect_pages(document) -> None:
     """
-    Print a compact overview of every page.
+    Print a compact overview of every extracted page.
 
-    This is useful for inspecting the raw PDF extraction
-    and debugging the zone detector.
+    Useful when debugging PDF extraction and zone detection.
     """
 
     print("\nPage structure:")
@@ -216,47 +263,15 @@ def print_structure(
             )
 
 
-# ============================================================================
-# Document statistics
-# ============================================================================
-
-def calculate_document_statistics(document) -> dict:
-    """
-    Calculate basic extraction statistics.
-
-    Returns:
-        Dictionary containing page, block, line and span counts.
-    """
-
-    total_blocks = 0
-    total_lines = 0
-    total_spans = 0
-
-    for page in document.pages:
-
-        total_blocks += len(page.blocks)
-
-        for block in page.blocks:
-
-            total_lines += len(block.lines)
-
-            for line in block.lines:
-
-                total_spans += len(line.spans)
-
-    return {
-        "pages": len(document.pages),
-        "blocks": total_blocks,
-        "lines": total_lines,
-        "spans": total_spans,
-    }
-
 def inspect_chunks(
     chunks,
     limit: int = 10,
 ) -> None:
     """
     Print a small sample of generated chunks.
+
+    Useful for validating that the chunker preserved the
+    document hierarchy and metadata correctly.
     """
 
     print("\nChunk preview:")
@@ -311,34 +326,77 @@ def inspect_chunks(
 
         print("-" * 100)
 
+
+# ============================================================================
+# Document Statistics
+# ============================================================================
+
+def calculate_document_statistics(document) -> dict:
+    """
+    Calculate basic extraction statistics.
+
+    Returns:
+        Dictionary containing page, block, line and span counts.
+    """
+
+    total_blocks = 0
+    total_lines = 0
+    total_spans = 0
+
+    for page in document.pages:
+
+        total_blocks += len(page.blocks)
+
+        for block in page.blocks:
+
+            total_lines += len(block.lines)
+
+            for line in block.lines:
+
+                total_spans += len(line.spans)
+
+    return {
+        "pages": len(document.pages),
+        "blocks": total_blocks,
+        "lines": total_lines,
+        "spans": total_spans,
+    }
+
+
 # ============================================================================
 # Pipeline
 # ============================================================================
 
 def run_pipeline() -> None:
     """
-    Run the current document ingestion pipeline.
+    Run the complete insurance document ingestion pipeline.
 
-    Current pipeline:
+    Pipeline:
 
         1. Download source document
-        2. Store provenance
-        3. Extract PDF
-        4. Detect document zones
-        5. Extract MAIN_CONTENT
-        6. Analyze document structure
+        2. Extract PDF
+        3. Detect document zones
+        4. Extract MAIN_CONTENT
+        5. Analyze document structure
+        6. Create structure-aware chunks
+        7. Persist chunks
+        8. Generate BGE-M3 embeddings
+        9. Load embeddings into Qdrant
 
-    Chunking, embeddings and LLM integration come later.
+    The resulting Qdrant collection is consumed later by the
+    Spring Boot RAG backend for semantic retrieval.
     """
 
-    print("\nStarting insurance document pipeline...")
+    print("\n" + "=" * 80)
+    print("Starting InsurTech document ingestion pipeline")
+    print("=" * 80)
+
 
     # ========================================================================
-    # STEP 1
-    # Download source document
+    # STEP 1 - Download source document
     # ========================================================================
 
-    print("\n[1/5] Downloading GDV AUB document...")
+    print("\n[1/9] Downloading GDV AUB document...")
 
     provenance = download_document(
         url=GDV_AUB_URL,
@@ -361,12 +419,12 @@ def run_pipeline() -> None:
         f"SHA-256  : {provenance.sha256}"
     )
 
+
     # ========================================================================
-    # STEP 2
-    # Extract PDF
+    # STEP 2 - Extract PDF
     # ========================================================================
 
-    print("\n[2/5] Extracting PDF...")
+    print("\n[2/9] Extracting PDF...")
 
     document = extract_document(
         provenance=provenance,
@@ -377,37 +435,40 @@ def run_pipeline() -> None:
     )
 
     print(
-        f"Pages extracted : {statistics['pages']}"
+        f"Pages extracted : "
+        f"{statistics['pages']}"
     )
 
     print(
-        f"Blocks extracted: {statistics['blocks']}"
+        f"Blocks extracted: "
+        f"{statistics['blocks']}"
     )
 
     print(
-        f"Lines extracted : {statistics['lines']}"
+        f"Lines extracted : "
+        f"{statistics['lines']}"
     )
 
     print(
-        f"Spans extracted : {statistics['spans']}"
+        f"Spans extracted : "
+        f"{statistics['spans']}"
     )
 
     # ------------------------------------------------------------------------
     # Optional development inspection
     # ------------------------------------------------------------------------
-
-    # Uncomment when debugging PDF extraction.
+    #
+    # Uncomment these while debugging PDF extraction.
     #
     # inspect_font_sizes(document)
-    #
     # inspect_pages(document)
 
+
     # ========================================================================
-    # STEP 3
-    # Detect document zones
+    # STEP 3 - Detect document zones
     # ========================================================================
 
-    print("\n[3/5] Detecting document zones...")
+    print("\n[3/9] Detecting document zones...")
 
     zones = detect_zones(
         document
@@ -426,12 +487,12 @@ def run_pipeline() -> None:
 
     print("=" * 60)
 
+
     # ========================================================================
-    # STEP 4
-    # Extract MAIN_CONTENT
+    # STEP 4 - Extract MAIN_CONTENT
     # ========================================================================
 
-    print("\n[4/5] Extracting main content...")
+    print("\n[4/9] Extracting main content...")
 
     main_content = extract_zone(
         document,
@@ -453,9 +514,10 @@ def run_pipeline() -> None:
         f"{main_content.end_page}"
     )
 
-    # We don't need to print every page during normal execution.
-    # Uncomment this if you want to inspect page/block counts.
-
+    # ------------------------------------------------------------------------
+    # Optional page-level inspection
+    # ------------------------------------------------------------------------
+    #
     # for page in main_content.pages:
     #
     #     print(
@@ -463,13 +525,13 @@ def run_pipeline() -> None:
     #         f"{len(page.blocks)} blocks"
     #     )
 
+
     # ========================================================================
-    # STEP 5
-    # Analyze document structure
+    # STEP 5 - Analyze document structure
     # ========================================================================
 
     print(
-        "\n[5/5] Analyzing main-content structure..."
+        "\n[5/9] Analyzing main-content structure..."
     )
 
     structured_document = analyze_structure(
@@ -486,61 +548,204 @@ def run_pipeline() -> None:
     print("=" * 100)
 
 
+    # ========================================================================
+    # STEP 6 - Create structure-aware chunks
+    # ========================================================================
+    #
+    # Instead of splitting the document purely by character count,
+    # the chunker uses the detected insurance-document hierarchy.
+    #
+    # This allows each vector to retain metadata such as:
+    #
+    #   - section number
+    #   - section title
+    #   - section path
+    #   - page range
+    #   - source block indices
+    #
+    # This metadata will later be returned together with Qdrant
+    # search results and can be used by the Spring Boot RAG service.
+    #
 
-    #========================================================================
-    # STEP 6
-    # Create structure-aware chunks
-    #=======================================================================
-
-    print("\n[6/6] Creating document chunks...")
+    print(
+        "\n[6/9] Creating structure-aware chunks..."
+    )
 
     chunks = create_chunks(
         structured_document,
         document_id="gdv_aub",
     )
 
-    # ========================================================================
-    # STEP 7
-    # Persist chunks
-    # ========================================================================
+    print(
+        f"Chunks created: {len(chunks)}"
+    )
 
-    print("\n[7/7] Saving chunks...")
+    # ------------------------------------------------------------------------
+    # Optional chunk inspection
+    # ------------------------------------------------------------------------
+    #
+    # Uncomment this when validating the chunking strategy.
+    #
+    # inspect_chunks(
+    #     chunks,
+    #     limit=10,
+    # )
+
+
+    # ========================================================================
+    # STEP 7 - Persist chunks
+    # ========================================================================
+    #
+    # The chunk JSONL is an intermediate artifact.
+    #
+    # It is deliberately stored before embedding generation so that:
+    #
+    #   PDF processing
+    #       ↓
+    #   chunk generation
+    #
+    # is separated from:
+    #
+    #   embedding generation
+    #
+    # This makes the ingestion pipeline easier to debug and reproduce.
+    #
+
+    print(
+        "\n[7/9] Saving document chunks..."
+    )
 
     chunks_path = write_chunks_jsonl(
         chunks=chunks,
         output_path=GDV_AUB_CHUNKS_PATH,
     )
 
-    # print(
-    #     f"Chunks saved : {len(chunks)}"
-    # )
+    print(
+        f"Chunks saved : {len(chunks)}"
+    )
 
-    # print(
-    #     f"Output file  : {chunks_path}"
-    # )
-    print("Starting Insurtech pipeline...")
+    print(
+        f"Output file  : {chunks_path}"
+    )
 
-    # --------------------------------------------------------
-    # Load embeddings into Qdrant
-    # --------------------------------------------------------
+
+    # ========================================================================
+    # STEP 8 - Generate embeddings
+    # ========================================================================
+    #
+    # BGE-M3 converts every chunk into a normalized dense vector.
+    #
+    # The embedding_writer preserves all original chunk metadata and adds:
+    #
+    #   - embedding
+    #   - embedding_model
+    #   - embedding_dimension
+    #
+    # The resulting JSONL is then ready for Qdrant ingestion.
+    #
+
+    print(
+        "\n[8/9] Generating BGE-M3 embeddings..."
+    )
+
+    embedder = BGEEmbedder()
+
+    embeddings_path = embed_chunks(
+        chunks_path=chunks_path,
+        output_path=GDV_AUB_EMBEDDINGS_PATH,
+        embedder=embedder,
+        batch_size=8,
+    )
+
+    print(
+        f"Embeddings saved : "
+        f"{embeddings_path}"
+    )
+
+    print(
+        f"Embedding model  : "
+        f"{embedder.model_name}"
+    )
+
+    print(
+        f"Embedding size   : "
+        f"{embedder.dimension}"
+    )
+
+
+    # ========================================================================
+    # STEP 9 - Load embeddings into Qdrant
+    # ========================================================================
+    #
+    # The Qdrant loader converts each embedding record into a Qdrant
+    # PointStruct containing:
+    #
+    #   vector
+    #       -> BGE-M3 embedding
+    #
+    #   payload
+    #       -> chunk text + document metadata
+    #
+    # This creates the searchable vector store used by the RAG backend.
+    #
+
+    print(
+        "\n[9/9] Loading embeddings into Qdrant..."
+    )
 
     loader = QdrantLoader()
 
-    count = loader.load_jsonl()
+    count = loader.load_jsonl(
+        jsonl_path=embeddings_path,
+    )
 
     print(
-        f"Vector ingestion completed: {count} chunks."
+        f"Vector ingestion completed: "
+        f"{count} chunks."
     )
+
 
     # ========================================================================
     # Pipeline finished
     # ========================================================================
 
-    print("\nPipeline finished.")
+    print("\n" + "=" * 80)
+    print("InsurTech ingestion pipeline completed successfully.")
+    print("=" * 80)
+
+    print(
+        "\nPipeline summary:"
+    )
+
+    print(
+        f"  Document       : {provenance.file_name}"
+    )
+
+    print(
+        f"  Pages          : {statistics['pages']}"
+    )
+
+    print(
+        f"  Chunks         : {len(chunks)}"
+    )
+
+    print(
+        f"  Embedding model: {embedder.model_name}"
+    )
+
+    print(
+        f"  Vector size    : {embedder.dimension}"
+    )
+
+    print(
+        f"  Qdrant vectors : {count}"
+    )
+
+    print()
 
 
 # ============================================================================
-# Entry point
+# Entry Point
 # ============================================================================
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from config.settings import (
 
 from embedding.embedder import BGEEmbedder
 
-from etl.load.embedding_writer import (
+from python.embedding.embedding_writer import (
     embed_chunks,
 )
 
