@@ -1,0 +1,57 @@
+# --------------------------------------------------
+# Application
+# --------------------------------------------------
+
+app:
+  name: insurtech-platform
+  environment: development
+  log_level: INFO
+
+# --------------------------------------------------
+# Source documents
+# --------------------------------------------------
+
+document:
+  gdv_aub:
+    name: GDV AUB 2020
+    language: de
+    source_url: "https://www.gdv.de/resource/blob/6252/6fde83896927a4920772d713456a646d/01-allgemeine-unfallversicherungsbedingungen-aub-2020--data.pdf"
+
+# --------------------------------------------------
+# Download configuration
+# --------------------------------------------------
+
+download:
+  timeout_seconds: 60
+  chunk_size_bytes: 8192
+
+# --------------------------------------------------
+# Text cleaning
+# --------------------------------------------------
+
+text_cleaning:
+  body_text_font_size: 9.96
+  font_size_tolerance: 0.05
+
+# --------------------------------------------------
+# Embedding configuration
+# --------------------------------------------------
+
+embedding:
+  provider: sentence-transformers
+  model_name: BAAI/bge-m3
+  dimension: 1024
+
+
+# --------------------------------------------------
+# Vector database
+# --------------------------------------------------
+
+vector_store:
+  provider: qdrant
+
+  qdrant:
+    host: localhost
+    port: 6333
+    collection_name: gdv_aub
+    distance: Cosine

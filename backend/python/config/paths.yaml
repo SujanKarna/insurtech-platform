@@ -1,0 +1,51 @@
+
+# ============================================================
+# DIRECTORY CONFIGURATION
+# All paths are relative to the repository root.
+# ============================================================
+
+directories:
+
+  # Shared data directories
+  data: data
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+
+  # Document-specific directories
+  gdv_aub_raw: data/raw/gdv/aub
+
+  # Processed artifacts
+  chunks: data/processed/chunks
+  embeddings: data/processed/embeddings
+
+
+# ============================================================
+# DOCUMENT CONFIGURATION
+# ============================================================
+
+documents:
+
+  gdv_aub:
+    directory: data/raw/gdv/aub
+    filename: gdv_aub.pdf
+
+
+# ============================================================
+# ARTIFACT CONFIGURATION
+# ============================================================
+
+artifacts:
+
+  gdv_aub:
+    provenance:
+      directory: data/raw/gdv/aub
+      filename: gdv_aub.provenance.json
+
+    chunks:
+      directory: data/processed/chunks
+      filename: gdv_aub_chunks.jsonl
+
+    embeddings:
+      directory: data/processed/embeddings
+      filename: gdv_aub_embeddings.jsonl
