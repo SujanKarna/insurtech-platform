@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass, field
 
 
@@ -6,50 +7,35 @@ class DocumentChunk:
     """
     A structure-aware chunk ready for embedding.
 
-    The chunk contains both the text that will be embedded and
-    metadata required for retrieval and provenance.
+    Stores the text to be embedded together with structural
+    metadata and source page references.
     """
 
-    # ------------------------------------------------------------------
     # Chunk identity
-    # ------------------------------------------------------------------
-
     chunk_id: str
-
     chunk_index: int
 
-    # ------------------------------------------------------------------
-    # Content
-    # ------------------------------------------------------------------
-
+    # Embedding content
     text: str
 
-    # ------------------------------------------------------------------
     # Document information
-    # ------------------------------------------------------------------
-
     document_id: str | None = None
 
-    # ------------------------------------------------------------------
     # Structural context
-    # ------------------------------------------------------------------
+    part_title: str | None = None
 
     section_number: str | None = None
-
     section_title: str | None = None
 
     section_path: list[str] = field(
         default_factory=list
     )
 
-    # ------------------------------------------------------------------
-    # Source location
-    # ------------------------------------------------------------------
-
-    page_start: int | None = None
-
-    page_end: int | None = None
-
-    source_block_indices: list[int] = field(
+    # Content classification
+    content_types: list[str] = field(
         default_factory=list
     )
+
+    # Source location
+    page_start: int | None = None
+    page_end: int | None = None

@@ -34,14 +34,24 @@ text_cleaning:
   font_size_tolerance: 0.05
 
 # --------------------------------------------------
+# Chunking configuration
+# --------------------------------------------------
+chunking:
+  max_chunk_chars: 1000
+
+
+# --------------------------------------------------
 # Embedding configuration
 # --------------------------------------------------
 
 embedding:
-  provider: sentence-transformers
-  model_name: BAAI/bge-m3
-  dimension: 1024
-
+  provider: ollama
+  model_name: jina/jina-embeddings-v2-base-de
+  dimension: 768
+  base_url: http://localhost:11434
+  batch_size: 16
+  keep_alive: "10m"
+  request_timeout_seconds: 120
 
 # --------------------------------------------------
 # Vector database

@@ -2,7 +2,6 @@
 from typing import Any, Mapping
 
 from src.aub_rag.models.content import Content
-from src.aub_rag.models.content_type import ContentType
 from src.aub_rag.structure.content_classifier import classify_content
 
 

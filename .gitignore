@@ -58,7 +58,7 @@ sentence_transformers/
 __pycache__/
 *.py[cod]
 *$py.class
-
+__init__.py
 # Virtual environments
 .venv/
 venv/
