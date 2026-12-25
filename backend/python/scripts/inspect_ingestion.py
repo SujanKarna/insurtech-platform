@@ -1,58 +1,62 @@
 
-from config.paths import get_document_path, get_artifact_path
+import json
 
-from src.aub_rag.ingestion.downloader import download_gdv_aub
-from src.aub_rag.ingestion.extractor import extract_document
-from src.aub_rag.models.provenance import DocumentProvenance
-from src.aub_rag.ingestion.serialization import save_extracted_text
-
-def get_document_provenance() -> DocumentProvenance:
-    """Load existing provenance or download the source PDF."""
-
-    document_path = get_document_path("gdv_aub")
-    provenance_path = get_artifact_path("gdv_aub", "provenance")
-
-    if document_path.is_file() and provenance_path.is_file():
-        print("Using existing downloaded document.")
-        return DocumentProvenance.load(provenance_path)
-
-    print("Downloading GDV AUB 2020...")
-    return download_gdv_aub()
+from config.paths import get_artifact_path
 
 
-def inspect_extraction(document) -> None:
-    """Display statistics and samples from extracted content."""
+def inspect_extraction(input_path) -> None:
+    """Inspect an existing extracted document JSON."""
+
+    if not input_path.is_file():
+        raise FileNotFoundError(
+            f"Extracted document not found: {input_path}. "
+            "Run the ingestion pipeline first."
+        )
+
+    with input_path.open("r", encoding="utf-8") as file:
+        document = json.load(file)
+
+    pages = document["pages"]
 
     total_blocks = 0
     total_lines = 0
     total_spans = 0
 
+    for page in pages:
+        blocks = page.get("blocks", [])
+        total_blocks += len(blocks)
+
+        for block in blocks:
+            lines = block.get("lines", [])
+            total_lines += len(lines)
+
+            for line in lines:
+                total_spans += len(line.get("spans", []))
+
     print("\n========== EXTRACTION RESULTS ==========")
-
-    print(f"Pages: {len(document.pages)}")
-
-    for page in document.pages:
-        total_blocks += len(page.blocks)
-
-        for block in page.blocks:
-            total_lines += len(block.lines)
-
-            for line in block.lines:
-                total_spans += len(line.spans)
-
+    print(f"Pages: {len(pages)}")
     print(f"Blocks: {total_blocks}")
     print(f"Lines: {total_lines}")
     print(f"Spans: {total_spans}")
 
+    print("\n========== DOCUMENT ZONES ==========")
+
+    for zone in document.get("zones", []):
+        print(
+            f"{zone['zone']}: "
+            f"pages {zone['start_page']}-{zone['end_page']}"
+        )
+
     print("\n========== PAGE TEXT SAMPLES ==========")
 
-    for page in document.pages[:3]:
-        print(f"\n--- Page {page.page_number} ---")
+    for page in pages[:3]:
+        print(f"\n--- Page {page['page_number']} ---")
 
-        for block in page.blocks:
-            for line in block.lines:
+        for block in page.get("blocks", []):
+            for line in block.get("lines", []):
                 text = "".join(
-                    span.text for span in line.spans
+                    span.get("text", "")
+                    for span in line.get("spans", [])
                 )
 
                 if text.strip():
@@ -60,30 +64,14 @@ def inspect_extraction(document) -> None:
 
 
 def main() -> None:
-    """Run and inspect the current ingestion stages."""
+    """Inspect the previously generated extracted document."""
 
-    provenance = get_document_provenance()
-
-    print("\n========== DOCUMENT PROVENANCE ==========")
-    print(f"Name: {provenance.file_name}")
-    print(f"Size: {provenance.file_size:,} bytes")
-    print(f"SHA-256: {provenance.sha256}")
-    print(f"Source: {provenance.source_url}")
-    print(f"Downloaded: {provenance.downloaded_at}")
-
-    print("\nExtracting PDF...")
-    document = extract_document(provenance)
-
-    output_path = get_artifact_path(
+    input_path = get_artifact_path(
         "gdv_aub",
         "extracted_text",
     )
 
-    save_extracted_text(document, output_path)
-
-    print(f"Extracted text saved to: {output_path}")
-
-    inspect_extraction(document)
+    inspect_extraction(input_path)
 
 
 if __name__ == "__main__":
