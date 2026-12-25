@@ -9,4 +9,5 @@ dependencies:
   - pymupdf=2.3
   - pip:
     - pytest
+    - qdrant-client==1.19.1
 

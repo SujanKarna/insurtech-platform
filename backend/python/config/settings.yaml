@@ -65,3 +65,8 @@ vector_store:
     port: 6333
     collection_name: gdv_aub
     distance: Cosine
+
+
+retrieval:
+  top_k: 5
+  score_threshold: null
