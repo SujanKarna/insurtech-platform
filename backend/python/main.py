@@ -37,7 +37,7 @@ from etl.extract.pdf_extractor import extract_document
 # and converting it into retrieval-friendly chunks.
 #
 
-from etl.transform.zone_detector import detect_zones
+from src.aub_rag.ingestion.zone_detector import detect_zones
 from etl.transform.zone_extractor import extract_zone
 from etl.transform.structure_analyzer import analyze_structure
 from etl.transform.chunker import create_chunks

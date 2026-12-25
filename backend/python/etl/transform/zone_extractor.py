@@ -2,7 +2,7 @@ from aub_rag.models.document_section import DocumentSection
 from aub_rag.models.document_zone import DocumentZone
 from aub_rag.models.raw_document import RawDocument
 
-from etl.transform.zone_detector import detect_zones
+from src.aub_rag.ingestion.zone_detector import detect_zones
 
 
 def extract_zone(

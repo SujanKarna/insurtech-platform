@@ -42,6 +42,14 @@ artifacts:
       directory: data/raw/gdv/aub
       filename: gdv_aub.provenance.json
 
+    extracted_text:
+      directory: data/interim
+      filename: gdv_aub_extracted.json
+
+    normalized_text:
+      directory: data/interim
+      filename: gdv_aub_normalized.json
+
     chunks:
       directory: data/processed/chunks
       filename: gdv_aub_chunks.jsonl

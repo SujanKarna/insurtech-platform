@@ -43,3 +43,21 @@ class DocumentProvenance:
                 indent=4,
                 ensure_ascii=False,
             )
+
+    @classmethod
+    def load(cls, path: Path) -> "DocumentProvenance":
+        """Load provenance information from a JSON sidecar file."""
+
+        with Path(path).open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        return cls(
+            source_url=data["source_url"],
+            file_path=Path(data["file_path"]),
+            file_name=data["file_name"],
+            file_size=data["file_size"],
+            sha256=data["sha256"],
+            downloaded_at=datetime.fromisoformat(
+                data["downloaded_at"]
+            ),
+        )
