@@ -6,7 +6,7 @@ from src.aub_rag.models.section import Section
 from src.aub_rag.models.section_type import SectionType
 
 from src.aub_rag.structure.heading_detector import detect_heading
-from src.aub_rag.structure.paragraph_builder import build_paragraph
+from src.aub_rag.structure.content_builder import build_content
 
 
 
@@ -120,7 +120,7 @@ def build_sections(
                 continue
 
             # Attach ordinary content to the current section.
-            content = build_paragraph(
+            content = build_content(
                 block=block,
                 page_number=page_number,
             )
