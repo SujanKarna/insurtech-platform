@@ -36,6 +36,7 @@ def load_settings() -> dict[str, Any]:
         "text_cleaning",
         "embedding",
         "vector_store",
+        "llm",
         )
 
     for sections in required_sections:

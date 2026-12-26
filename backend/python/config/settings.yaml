@@ -66,7 +66,22 @@ vector_store:
     collection_name: gdv_aub
     distance: Cosine
 
-
+# --------------------------------------------------
+# Retrieval configuration
+# --------------------------------------------------
 retrieval:
   top_k: 5
   score_threshold: null
+
+
+# --------------------------------------------------
+# LLM configuration
+# --------------------------------------------------
+llm:
+  provider: ollama
+  model_name: qwen3:4b-instruct
+  base_url: http://localhost:11434
+  temperature: 0.1
+  num_predict: 512
+  request_timeout_seconds: 180
+  keep_alive: "10m"
