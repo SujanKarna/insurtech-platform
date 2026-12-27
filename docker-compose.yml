@@ -1,4 +1,3 @@
-
 services:
   # --------------------------------------------------
   # Qdrant Vector Database
@@ -7,15 +6,33 @@ services:
   qdrant:
     image: qdrant/qdrant:latest
     container_name: insurtech-qdrant
-
     ports:
       - "127.0.0.1:6333:6333"
-
     volumes:
       - qdrant_data:/qdrant/storage
-
     restart: unless-stopped
 
+  # --------------------------------------------------
+  # PostgreSQL Application Database
+  # --------------------------------------------------
+
+  postgres:
+    image: postgres:18
+    container_name: insurtech-postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: insurtech
+      POSTGRES_USER: insurtech
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - postgres18_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insurtech -d insurtech"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
 # --------------------------------------------------
 # Persistent Volumes
@@ -23,3 +40,4 @@ services:
 
 volumes:
   qdrant_data:
+  postgres18_data:
